@@ -647,7 +647,7 @@ function StockDetail() {
                         color: '#111',
                       }}
                     >
-                      분봉 (10/23)
+                      분봉 (오늘)
                     </button>
                   </div>
                 </div>
@@ -690,7 +690,7 @@ function StockDetail() {
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '12px', color: '#6B7280' }}>장중 시간 단위 (09:00 ~ 15:29)</span>
+                    <span style={{ fontSize: '12px', color: '#6B7280' }}>장중 시간 단위 (09:00 ~ 15:00)</span>
                   </div>
                 )}
               </div>

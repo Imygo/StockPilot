@@ -125,12 +125,36 @@ function StockChart({ candles = [], chartMode = 'DAILY', selectedIndicators = []
     });
   }, [candles]);
 
+  // 분봉 모드일 때 최신 데이터 날짜 기준 09:00 ~ 15:00 범위 계산
+  const minuteXAxisRange = useMemo(() => {
+    if (!isMinute) return null;
+
+    const validTimes = normalizedData.map((d) => d.x).filter((t) => !Number.isNaN(t));
+    const baseDate = validTimes.length > 0 ? new Date(Math.max(...validTimes)) : new Date();
+    const year = baseDate.getFullYear();
+    const month = baseDate.getMonth();
+    const day = baseDate.getDate();
+
+    return {
+      min: new Date(year, month, day, 9, 0, 0).getTime(),
+      max: new Date(year, month, day, 15, 0, 0).getTime(),
+    };
+  }, [isMinute, normalizedData]);
+
+  // 분봉 모드일 때 09:00 ~ 15:00 구간 데이터만 필터링
+  const displayData = useMemo(() => {
+    if (!isMinute || !minuteXAxisRange) return normalizedData;
+    return normalizedData.filter(
+      (d) => d.x >= minuteXAxisRange.min && d.x <= minuteXAxisRange.max
+    );
+  }, [isMinute, minuteXAxisRange, normalizedData]);
+
   const mainSeries = useMemo(() => {
     const series = [
       {
         name: chartMode === 'DAILY' ? '일봉' : '분봉',
         type: 'candlestick',
-        data: normalizedData.map((d) => ({
+        data: displayData.map((d) => ({
           x: d.x,
           y: [d.open, d.high, d.low, d.close],
         })),
@@ -158,7 +182,7 @@ function StockChart({ candles = [], chartMode = 'DAILY', selectedIndicators = []
     }
 
     return series;
-  }, [normalizedData, chartMode, selectedIndicators]);
+  }, [displayData, normalizedData, chartMode, selectedIndicators]);
 
   const mainOptions = useMemo(
     () => ({
@@ -174,7 +198,8 @@ function StockChart({ candles = [], chartMode = 'DAILY', selectedIndicators = []
       },
       xaxis: {
         type: 'datetime',
-        tickAmount: isMinute ? 8 : undefined,
+        ...(isMinute && minuteXAxisRange ? minuteXAxisRange : {}),
+        tickAmount: isMinute ? 6 : undefined,
         labels: {
           datetimeUTC: false, // 한국 로컬 시간 기준 표시
           formatter: (val) => formatAxisTime(val, isMinute),
@@ -201,7 +226,7 @@ function StockChart({ candles = [], chartMode = 'DAILY', selectedIndicators = []
         },
       },
     }),
-    [mainSeries, isMinute]
+    [mainSeries, isMinute, minuteXAxisRange]
   );
 
   const showVolume = chartMode === 'DAILY' && selectedIndicators.includes('VOLUME');
@@ -230,7 +255,7 @@ function StockChart({ candles = [], chartMode = 'DAILY', selectedIndicators = []
   return (
     <div>
       {/* 1. 메인 가격 캔들차트 */}
-      <ReactApexChart options={mainOptions} series={mainSeries} type="line" height={350} />
+      <ReactApexChart key={chartMode} options={mainOptions} series={mainSeries} type="line" height={350} />
 
       {/* 2. 거래량 바 차트 */}
       {showVolume && (
